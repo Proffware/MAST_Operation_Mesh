@@ -1,8 +1,9 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
 <title>Mast Operation Mesh V7.0 — Master Control Panel</title>
 <script src="/vendor/mermaid.min.js" defer></script>
 <style>
@@ -10,11 +11,11 @@
   color-scheme: dark;
 
   /* Apple-inspired OLED Dark Surfaces — zero nested cards, hairline separation only */
-  --bg:        #000000;
+  --bg:        #05060A;
   --surface:   #121214;
   --surface-2: #1C1C1F;
   --border:    rgba(255, 255, 255, 0.08);
-  --border-hi: rgba(255, 255, 255, 0.16);
+  --border-hi: rgba(255, 255, 255, 0.18);
   --divider:   rgba(255, 255, 255, 0.06);
 
   /* Crisp Apple Typography Hierarchy */
@@ -56,11 +57,17 @@
   --warn-text: var(--warn);
   --danger-text: var(--danger);
 
-  /* Smooth Apple Concentric Geometry + Uniform 1.33px Inset Gap + Soft Liquid Motion */
+  /* Apple Motion & Geometry Tokens — crisp, damped, zero rubbery bounce */
   --corner-gap: 1.33px;
   --card-radius: 22px;
-  --spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --spring-soft: cubic-bezier(0.25, 0.9, 0.3, 1);
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-apple-io: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-slow: 300ms;
+  --spring: var(--ease-apple);
+  --spring-soft: var(--ease-apple-io);
+
   --glass-surface: rgba(24, 24, 28, 0.72);
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.09);
@@ -114,6 +121,7 @@
   --danger-border: rgba(215, 0, 21, 0.28);
 }
 
+/* Fixed universal reset (was malformed "-" selector) */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   height: 100%; background: var(--bg); color: var(--text-2);
@@ -147,7 +155,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--border-hi); }
 
-/* ==================== STATUS SHAPES & BADGES (Crisp SVG Vectors — Zero Pixelation) ==================== */
+/* ==================== STATUS SHAPES & BADGES ==================== */
 
 .status-svg {
   display: inline-block; width: 10px; height: 10px; flex-shrink: 0; vertical-align: middle;
@@ -166,7 +174,6 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .is-warn { color: var(--warn) !important; }
 .is-danger { color: var(--danger) !important; }
 
-/* Status Badge (Non-clickable pill — perfectly centered text) */
 .status-badge {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   height: var(--badge-h); padding: 0 11px; border-radius: var(--r-pill);
@@ -205,42 +212,42 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .conn-sep { width: 1px; height: 14px; background: var(--border); }
 .conn-seg-proto { color: var(--text-3); font-weight: 500; }
 
-/* Clickable Chip (cream fill when active, centered text) */
+/* Clickable Chip */
 .chip {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: var(--chip-h); padding: 0 14px; border-radius: var(--r-pill);
   font: 500 13px/1 var(--sans); text-align: center; color: var(--text-2);
   background: var(--surface-2); border: 1px solid var(--border);
   cursor: pointer; white-space: nowrap; flex-shrink: 0;
-  transition: border-color 0.14s, background-color 0.14s, color 0.14s;
+  transition: border-color var(--dur-fast) var(--ease-apple-io), background-color var(--dur-fast) var(--ease-apple-io), color var(--dur-fast) var(--ease-apple-io), opacity var(--dur-fast) ease;
 }
 .chip.chip-sm { height: 30px; padding: 0 11px; font-size: 12.5px; line-height: 1; }
 .chip:hover:not(:disabled) { border-color: var(--border-hi); color: var(--text); z-index: 1; }
-.chip svg { width: 14px; height: 14px; color: var(--text-3); flex-shrink: 0; transition: color 0.14s; }
+.chip svg { width: 14px; height: 14px; color: var(--text-3); flex-shrink: 0; transition: color var(--dur-fast) ease; }
 .chip:hover:not(:disabled) svg { color: var(--cream); }
 .chip.active {
   background: var(--cream); border-color: var(--cream); color: var(--on-cream); font-weight: 600;
 }
 .chip.active svg { color: var(--on-cream); }
 
-/* Segmented Control — Selected segment ALWAYS Cream fill + Black text, centered */
+/* Segmented Control */
 .segmented {
   position: relative; display: inline-flex; align-items: center; padding: 3px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill);
-  user-select: none; transition: border-color 0.16s;
+  user-select: none; transition: border-color var(--dur-fast) ease;
 }
 .segmented.tone-danger { border-color: var(--danger); }
 .seg-thumb {
   position: absolute; top: 3px; left: 3px; height: calc(100% - 6px);
   border-radius: var(--r-pill); background: var(--cream); border: 1px solid var(--cream);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), width 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s;
+  transition: transform var(--dur-base) var(--ease-apple), width var(--dur-base) var(--ease-apple), border-color var(--dur-fast) ease;
   pointer-events: none; z-index: 0;
 }
 .seg-btn {
   position: relative; z-index: 1; height: 30px; padding: 0 14px; border-radius: var(--r-pill);
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   font: 500 13px/1 var(--sans); text-align: center; color: var(--text-3); background: none; border: 0;
-  cursor: pointer; white-space: nowrap; transition: color 0.15s;
+  cursor: pointer; white-space: nowrap; transition: color var(--dur-fast) ease, opacity var(--dur-fast) ease;
 }
 .seg-btn:hover { color: var(--text); }
 .seg-btn[aria-pressed="true"] { color: var(--on-cream); font-weight: 600; }
@@ -249,7 +256,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   font: inherit; font-variant-numeric: tabular-nums; line-height: 1; opacity: 0.72;
 }
 
-/* Sidebar Counter Badge — Cream fill + Black text, dead-center */
+/* Sidebar Counter Badge */
 .nav-count {
   display: inline-flex; align-items: center; justify-content: center; text-align: center;
   min-width: 22px; height: 20px; padding: 0 7px; border-radius: var(--r-pill);
@@ -259,12 +266,13 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .nav-count.warn { background: var(--warn); color: var(--on-cream); }
 .nav-count[data-value="0"] { display: none !important; }
 
-/* ==================== BUTTONS (Cream = Primary, Surface-2 = Secondary, centered) ==================== */
+/* ==================== BUTTONS ==================== */
 .btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
   height: 36px; padding: 0 15px; font-size: 13px; font-weight: 500; line-height: 1; text-align: center;
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
-  transition: background-color 0.14s, border-color 0.14s, color 0.14s; white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-apple-io), border-color var(--dur-fast) var(--ease-apple-io), color var(--dur-fast) var(--ease-apple-io), opacity var(--dur-fast) ease;
+  white-space: nowrap;
 }
 .btn:hover:not(:disabled) { border-color: var(--border-hi); color: var(--cream); z-index: 1; }
 .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
@@ -294,7 +302,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-xs { height: 30px; padding: 0 11px; font-size: 12.5px; line-height: 1; }
 .btn-icon { width: 32px; height: 32px; padding: 0; }
 
-/* Inputs & Selects (Surface-2, 1px Border, proper vertical centering) */
+/* Inputs & Selects */
 .field-label {
   display: block; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--text-3); margin-bottom: 6px; line-height: 1.3;
@@ -302,7 +310,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .input, .select, .textarea {
   width: 100%; background: var(--surface-2); border: 1px solid var(--border);
   color: var(--text); font-size: 13.5px; font-weight: 450; line-height: 1.35;
-  outline: none; transition: border-color 0.14s;
+  outline: none; transition: border-color var(--dur-fast) var(--ease-apple-io), background-color var(--dur-fast) var(--ease-apple-io);
 }
 .input { height: 38px; padding: 0 12px; }
 .input.input-sm { height: 34px; padding: 0 11px; font-size: 13px; }
@@ -354,24 +362,12 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   position: relative; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   min-height: 38px; padding: 8px 12px; margin-bottom: 3px; color: var(--text-3); overflow: hidden;
   font-size: 13.5px; font-weight: 500; line-height: 1.3; text-align: left; border: 1px solid transparent;
-  transition: background-color 0.12s, color 0.12s;
+  transition: background-color var(--dur-fast) var(--ease-apple-io), color var(--dur-fast) var(--ease-apple-io), opacity var(--dur-fast) ease;
 }
 .nav-item:hover { background: var(--surface); color: var(--text); }
 .nav-item:focus-visible { outline: none; border-color: var(--border-hi); }
 .nav-item.active {
   background: var(--surface-2); color: var(--cream); border-color: transparent; font-weight: 600;
-}
-.nav-item.active::before {
-  content: ""; position: absolute; left: -1px; bottom: -1px; width: 13px; height: 10px;
-  border-left: 1.5px solid var(--corner-accent);
-  border-bottom: 1.5px solid var(--corner-accent);
-  border-bottom-left-radius: var(--r-sm); corner-shape: squircle; pointer-events: none;
-}
-.nav-item.active::after {
-  content: ""; position: absolute; right: -1px; top: -1px; width: 13px; height: 10px;
-  border-right: 1.5px solid var(--corner-accent);
-  border-top: 1.5px solid var(--corner-accent);
-  border-top-right-radius: var(--r-sm); corner-shape: squircle; pointer-events: none;
 }
 .nav-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .nav-icon { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.9; }
@@ -398,13 +394,13 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .view-host { flex: 1; min-height: 0; overflow: hidden; position: relative; }
 .view { height: 100%; overflow-y: auto; padding: 18px 20px 28px; display: none; }
-.view.active { display: block; }
+.view.active { display: block; animation: viewFadeIn var(--dur-base) var(--ease-apple) both; }
 .view.flex-view.active { display: flex; flex-direction: column; overflow: hidden; padding: 14px 18px; }
 
 /* Cards & Typography */
 .card {
   background: var(--surface); border: 1px solid var(--border); padding: 16px 18px;
-  transition: border-color 0.15s;
+  transition: border-color var(--dur-fast) var(--ease-apple-io);
 }
 .card:hover { border-color: var(--border-hi); }
 .card-elevated { background: var(--surface-2); border: 1px solid var(--border); padding: 12px; }
@@ -416,7 +412,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
 .kpi-tile {
   background: var(--surface); border: 1px solid var(--border); padding: 14px 16px;
-  transition: border-color 0.15s;
+  transition: border-color var(--dur-fast) var(--ease-apple-io), background-color var(--dur-fast) var(--ease-apple-io);
 }
 .kpi-tile:hover { border-color: var(--border-hi); }
 .kpi-tile.alert-active { border-color: var(--warn); }
@@ -430,7 +426,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Toolbar */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; padding: 3px 2px; }
 
-/* Dashboard Two-Region Workspace (Expandable + Configurable Grid) */
+/* Dashboard Two-Region Workspace */
 .dash-workspace {
   display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 16px; align-items: start;
 }
@@ -466,7 +462,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .btn-ghost-danger {
   background: transparent; border: 1px solid transparent; color: var(--text-3);
   font-size: 12.5px; font-weight: 500; padding: 0 10px; height: 32px; border-radius: var(--r-sm);
-  cursor: pointer; transition: color 0.14s, background-color 0.14s, border-color 0.14s;
+  cursor: pointer; transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease, border-color var(--dur-fast) ease;
 }
 .btn-ghost-danger:hover { color: var(--danger); background: rgba(229, 83, 61, 0.08); border-color: rgba(229, 83, 61, 0.35); }
 
@@ -479,14 +475,14 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 .node-meta { font-size: 12.5px; color: var(--text-3); font-family: var(--mono); margin-top: 3px; line-height: 1.35; }
 .node-badges { display: flex; align-items: center; gap: 8px; flex-shrink: 0; padding-top: 2px; }
 
-/* Metric Rows & Monochrome Cream Sparklines (Zero gradients) */
+/* Metric Rows & Sparklines */
 .metric-row { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
 .metric-main { flex: 1; min-width: 0; }
 .metric-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; margin-bottom: 6px; gap: 8px; line-height: 1.35; }
 .metric-label { color: var(--text-3); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: 1px; }
 .metric-val { font-family: var(--mono); font-weight: 500; color: var(--text); white-space: nowrap; }
 .bar-track { width: 100%; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 2px; background: var(--cream); transition: width 0.28s ease, background-color 0.2s ease; }
+.bar-fill { height: 100%; border-radius: 2px; background: var(--cream); transition: width 280ms var(--ease-apple), background-color 200ms ease; }
 .bar-fill.ok { background: var(--cream); }
 .bar-fill.warn { background: var(--warn); }
 .bar-fill.danger { background: var(--danger); }
@@ -504,7 +500,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 /* Accordion Hardware Tree */
 .hw-tree { display: flex; flex-direction: column; gap: 6px; margin-top: 13px; }
 .hw-branch {
-  background: var(--surface-2); border: 1px solid var(--border); transition: border-color 0.14s;
+  background: var(--surface-2); border: 1px solid var(--border); transition: border-color var(--dur-fast) ease;
 }
 .hw-branch:hover { border-color: var(--border-hi); }
 .hw-branch-head {
@@ -514,7 +510,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 .hw-branch-head:hover { color: var(--text); }
 .hw-branch-title { display: inline-flex; align-items: center; gap: 8px; }
-.chevron { width: 15px; height: 15px; color: var(--text-3); transition: transform 0.16s ease, color 0.14s; flex-shrink: 0; }
+.chevron { width: 15px; height: 15px; color: var(--text-3); transition: transform var(--dur-base) var(--ease-apple), color var(--dur-fast) ease; flex-shrink: 0; }
 .hw-branch.open .chevron { transform: rotate(90deg); color: var(--cream); }
 .hw-branch-meta {
   display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 12px;
@@ -556,7 +552,7 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
 }
 .activity-list { overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .activity-item {
-  background: var(--surface-2); border: 1px solid var(--border); padding: 9px 11px; transition: border-color 0.14s;
+  background: var(--surface-2); border: 1px solid var(--border); padding: 9px 11px; transition: border-color var(--dur-fast) ease;
 }
 .activity-item:hover { border-color: var(--border-hi); }
 .activity-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
@@ -627,12 +623,13 @@ button:disabled { opacity: 0.4; cursor: not-allowed; }
   padding: 7px 11px; margin-bottom: 8px; flex-shrink: 0;
 }
 .crumbs-list { display: flex; align-items: center; gap: 3px; overflow-x: auto; flex: 1; font-family: var(--mono); font-size: 12.5px; line-height: 1.35; }
-.crumb-btn { padding: 4px 8px; color: var(--text-3); line-height: 1.3; }
+.crumb-btn { padding: 4px 8px; color: var(--text-3); line-height: 1.3; transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease; }
 .crumb-btn:hover { background: var(--surface-2); color: var(--text); }
 .crumb-btn.current { color: var(--cream); font-weight: 600; }
 .dropzone-wrap {
   flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--surface);
   border: 1px solid var(--border); overflow: hidden; position: relative;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 .dropzone-wrap.drag-over { border-color: var(--cream); background: var(--surface-2); }
 .table-scroll { flex: 1; overflow: auto; }
@@ -642,10 +639,11 @@ table.data-table th {
   font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
   text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); line-height: 1.3;
 }
-table.data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; line-height: 1.4; color: var(--text-2); }
+table.data-table td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; line-height: 1.4; color: var(--text-2); transition: background-color 120ms ease; }
 table.data-table tr:hover td { background: var(--surface-2); }
 .file-name-btn {
   display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 500; text-align: left; line-height: 1.35;
+  transition: color var(--dur-fast) ease;
 }
 .file-name-btn:hover { color: var(--cream); }
 .type-tag {
@@ -660,12 +658,12 @@ table.data-table tr:hover td { background: var(--surface-2); }
 }
 
 /* ==================== SI MESH STUDIO ==================== */
-.mesh-layout { flex: 1; min-height: 0; display: flex; gap: 12px; transition: gap 0.34s var(--spring); }
+.mesh-layout { flex: 1; min-height: 0; display: flex; gap: 12px; transition: gap var(--dur-slow) var(--ease-apple); }
 .mesh-layout.sessions-collapsed { gap: 0; }
 .mesh-threads {
   width: 248px; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border);
   display: flex; flex-direction: column; overflow: hidden; min-width: 0; opacity: 1;
-  transition: width 0.34s var(--spring), opacity 0.24s ease, border-color 0.24s ease;
+  transition: width var(--dur-slow) var(--ease-apple), opacity var(--dur-base) ease, border-color var(--dur-base) ease;
 }
 .mesh-layout.sessions-collapsed .mesh-threads {
   width: 0 !important; opacity: 0 !important; border-width: 0 !important;
@@ -679,34 +677,24 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .thread-item {
   position: relative; display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: 9px 10px; font-size: 13px; color: var(--text-3); border: 1px solid transparent; cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .thread-item:hover { background: var(--surface-2); color: var(--text); }
 .thread-item.active { background: var(--surface-2); color: var(--cream); }
-.thread-item.active::before {
-  content: ""; position: absolute; left: 0; bottom: 0; width: 10px; height: 8px;
-  border-left: 1.5px solid var(--corner-accent); border-bottom: 1.5px solid var(--corner-accent);
-  border-bottom-left-radius: var(--r-sm); pointer-events: none;
-}
-.thread-item.active::after {
-  content: ""; position: absolute; right: 0; top: 0; width: 10px; height: 8px;
-  border-right: 1.5px solid var(--corner-accent); border-top: 1.5px solid var(--corner-accent);
-  border-top-right-radius: var(--r-sm); pointer-events: none;
-}
 .thread-info { min-width: 0; flex: 1; }
 .thread-title { font-weight: 500; line-height: 1.35; padding-bottom: 1px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .thread-sub { font-family: var(--mono); font-size: 11px; line-height: 1.35; color: var(--text-4); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.thread-actions { display: flex; gap: 3px; opacity: 0; transition: opacity 0.12s; }
+.thread-actions { display: flex; gap: 3px; opacity: 0; transition: opacity var(--dur-fast) ease; }
 .thread-item:hover .thread-actions, .thread-item.active .thread-actions { opacity: 1; }
 .thread-icon-btn {
   width: 26px; height: 26px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
-  color: var(--text-3);
+  color: var(--text-3); transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .thread-icon-btn:hover { background: var(--surface); color: var(--text); }
 .thread-icon-btn.del:hover { color: var(--danger); }
 
-.mesh-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 9px; }
+.mesh-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 9px; flex: 1; }
 
-/* No-Model Warning Box */
 .no-model-alert {
   background: var(--surface); border: 1px solid var(--warn);
   padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
@@ -715,7 +703,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .no-model-alert-title { font-size: 13.5px; font-weight: 600; color: var(--warn); }
 .no-model-alert-desc { font-size: 12.5px; color: var(--text-2); margin-top: 2px; line-height: 1.45; }
 
-/* Mesh Control Bar & Collapsed Summary */
 .mesh-controls {
   background: var(--surface); border: 1px solid var(--border); padding: 13px 15px;
   display: flex; flex-direction: column; gap: 10px; flex-shrink: 0;
@@ -731,13 +718,11 @@ table.data-table tr:hover td { background: var(--surface-2); }
 }
 .mesh-route-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: 12.5px; }
 
-/* Chat Header */
 .chat-header {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
   padding: 2px 2px;
 }
 
-/* Empty State Hero + 3-Step Diagram + Prompt Card Grid */
 .mesh-empty {
   margin: auto; width: 100%; max-width: 840px; padding: 16px 8px;
   display: flex; flex-direction: column; align-items: center; text-align: center;
@@ -761,7 +746,7 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .prompt-card {
   position: relative; background: var(--surface-2); border: 1px solid var(--border); padding: 14px 15px;
   display: flex; flex-direction: column; gap: 6px; cursor: pointer; text-align: left;
-  transition: border-color 0.14s;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 .prompt-card:hover:not(:disabled) { border-color: var(--border-hi); z-index: 1; }
 .prompt-card-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; line-height: 1.35; color: var(--text); }
@@ -783,13 +768,9 @@ table.data-table tr:hover td { background: var(--surface-2); }
 :root[data-theme="light"] .chip-scroll-strip::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.20); }
 .chip-scroll-strip .chip {
   height: 28px; padding: 0 11px; font-size: 12px; color: var(--text-2); flex-shrink: 0;
-  transition: transform 0.3s var(--spring), border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
 }
-.chip-scroll-strip .chip:hover:not(:disabled) { transform: translateY(-0.5px) scale(1.018); }
-.chip-scroll-strip .chip:active:not(:disabled) { transform: scale(0.95); }
 .chip-scroll-strip .chip svg { width: 13px; height: 13px; }
 
-/* Chat Header Overflow Menu */
 .mesh-more-wrap { position: relative; }
 .mesh-more-menu {
   position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 156px;
@@ -800,12 +781,12 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .mesh-more-item {
   width: 100%; text-align: left; background: none; border: 0; border-radius: 6px;
   padding: 7px 10px; font-size: 12.5px; font-weight: 500; color: var(--text-2); cursor: pointer;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .mesh-more-item:hover { background: var(--surface-2); color: var(--text); }
 .mesh-more-item.danger { color: var(--danger); }
 .mesh-more-item.danger:hover { background: rgba(229, 83, 61, 0.12); color: var(--danger); }
 
-/* Chat Feed & Centered Stream (820px Readable Measure, Seamless Canvas — Zero Outer Box) */
 .chat-feed {
   flex: 1; min-height: 0; overflow-y: auto; background: transparent;
   border: 0; border-radius: 0; padding: 0 18px;
@@ -844,16 +825,15 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .msg-ts { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
 .msg-body { white-space: pre-wrap; word-break: break-word; font-size: 14px; font-weight: 450; line-height: 1.62; color: var(--text-2); }
 
-/* Compact 1-Line Reasoning Trace Toggle */
 .reasoning-trace { margin: 0 0 10px; }
 .reasoning-trace summary {
   list-style: none; display: inline-flex; align-items: center; gap: 5px;
   font-size: 12px; font-weight: 500; color: var(--text-3); cursor: pointer;
-  padding: 2px 0; user-select: none; transition: color 0.12s;
+  padding: 2px 0; user-select: none; transition: color var(--dur-fast) ease;
 }
 .reasoning-trace summary::-webkit-details-marker { display: none; }
 .reasoning-trace summary:hover { color: var(--text); }
-.reasoning-trace .reasoning-chev { display: inline-block; transition: transform 0.14s; font-size: 13px; line-height: 1; }
+.reasoning-trace .reasoning-chev { display: inline-block; transition: transform var(--dur-base) var(--ease-apple); font-size: 13px; line-height: 1; }
 .reasoning-trace[open] .reasoning-chev { transform: rotate(90deg); }
 .reasoning-body {
   margin-top: 6px; padding: 10px 12px;
@@ -862,7 +842,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
   white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto;
 }
 
-/* Threshold Metric Badges inside Markdown Prose */
 .md-metric-badge {
   display: inline-flex; align-items: center; padding: 0 6px; margin: 0 1px;
   border-radius: 5px; font-family: var(--mono); font-size: 0.9em; font-weight: 600;
@@ -875,7 +854,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
   color: var(--danger); background: rgba(229, 83, 61, 0.12); border: 1px solid rgba(229, 83, 61, 0.45);
 }
 
-/* Inline Process Kill Suggestions */
 .inline-action-row {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px;
 }
@@ -885,7 +863,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
 }
 
-/* Rich Markdown & Diagram Rendering in SI Mesh (Editorial Warm Monochrome) */
 .msg-body.md-content { white-space: normal; word-break: break-word; }
 .md-content > *:first-child { margin-top: 0 !important; }
 .md-content > *:last-child { margin-bottom: 0 !important; }
@@ -968,7 +945,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
 }
 .md-img { max-width: 100%; border-radius: var(--r-sm); border: 1px solid var(--border); margin: 8px 0; display: block; }
 
-/* Collapsible Tool Execution Cards */
 .tool-card {
   margin-top: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
 }
@@ -976,6 +952,7 @@ table.data-table tr:hover td { background: var(--surface-2); }
   list-style: none; cursor: pointer; padding: 8px 12px;
   display: flex; align-items: center; gap: 10px;
   font-size: 12px; font-weight: 500; line-height: 1.35; user-select: none;
+  transition: background-color var(--dur-fast) ease;
 }
 .tool-card summary::-webkit-details-marker { display: none; }
 .tool-card summary:hover { background: var(--surface-2); }
@@ -1005,7 +982,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
   padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
 }
 
-/* Live Agent Working Banner */
 .live-status-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   background: var(--surface-2); border: 1px solid var(--border-hi);
@@ -1014,7 +990,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
 }
 .live-status-left { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 500; color: var(--text); }
 
-/* Auto-growing Composer (Centered to Match 820px Chat Measure) */
 .composer-wrap {
   display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
   width: 100%; max-width: 820px; margin: 0 auto;
@@ -1038,16 +1013,16 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .switch {
   width: 46px; height: 26px; border-radius: var(--r-pill); background: var(--surface-2); border: 1px solid var(--border);
-  position: relative; transition: background-color 0.15s, border-color 0.15s; flex-shrink: 0;
+  position: relative; transition: background-color var(--dur-base) var(--ease-apple-io), border-color var(--dur-base) var(--ease-apple-io); flex-shrink: 0;
 }
 .switch::after {
   content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
-  background: var(--text-3); transition: transform 0.15s, background-color 0.15s;
+  background: var(--text-3); transition: transform var(--dur-base) var(--ease-apple), background-color var(--dur-fast) ease;
 }
 .switch.on { background: var(--surface-2); border-color: var(--danger); }
 .switch.on::after { transform: translateX(20px); background: var(--danger); }
 
-/* Modals & Toasts (Flat elevation — 1px border, zero drop shadow) */
+/* Modals & Toasts */
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 80; background: rgba(11, 10, 8, 0.80);
   display: none; align-items: center; justify-content: center; padding: 20px;
@@ -1105,7 +1080,7 @@ table.data-table tr:hover td { background: var(--surface-2); }
   background: var(--cream); color: var(--on-cream); border-color: var(--cream); font-weight: 600;
 }
 .rmm-panel { display: none; }
-.rmm-panel.active { display: block; }
+.rmm-panel.active { display: block; animation: viewFadeIn var(--dur-base) var(--ease-apple) both; }
 .rmm-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; }
 .rmm-pre {
   background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-sm);
@@ -1123,7 +1098,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .rmm-risk-pill.mutating { border-color: var(--warn); color: var(--warn); }
 .rmm-risk-pill.destructive { border-color: var(--danger); color: var(--danger); }
 
-/* Stage 2: Persistent Scheduled Power Banner (visible across ALL views) & Node Card Badge */
 #pending-power-banner {
   background: var(--surface); border-bottom: 1px solid var(--danger);
   padding: 8px 22px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
@@ -1139,6 +1113,7 @@ table.data-table tr:hover td { background: var(--surface-2); }
   border: 1px solid var(--danger); border-radius: var(--r-sm);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
+
 /* ==================== APPLE MINIMAL-MAXIMAL: ZERO NESTED CARDS ==================== */
 .sidebar { background: rgba(18, 18, 20, 0.78) !important; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); border-right: 1px solid var(--divider) !important; }
 :root[data-theme="light"] .sidebar { background: rgba(255, 255, 255, 0.82) !important; }
@@ -1146,7 +1121,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
 :root[data-theme="light"] .topbar { background: rgba(245, 245, 247, 0.82) !important; }
 .page-heading { font-size: 18px !important; font-weight: 600 !important; letter-spacing: -0.025em !important; }
 
-/* Unified Single-Surface Apple KPI Strip — concentric 20px outer radius, flush active tile */
 .kpi-grid {
   background: var(--surface) !important;
   border: 1px solid var(--border) !important;
@@ -1175,14 +1149,13 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .kpi-val { font-size: 28px !important; font-weight: 600 !important; letter-spacing: -0.03em !important; line-height: 1.15 !important; }
 .kpi-label { font-size: 11px !important; font-weight: 500 !important; letter-spacing: 0.04em !important; color: var(--text-3) !important; }
 
-/* Top-level Node Cards & Panels: True Apple Concentric Radii (R_outer=20px, pad=20px, inner=10px) */
 .card { border-radius: 20px !important; padding: 20px !important; }
 .node-card {
   background: var(--surface) !important;
   border: 1px solid var(--border) !important;
   border-radius: 20px !important;
   padding: 20px !important;
-  transition: border-color .18s ease, background .18s ease;
+  transition: border-color var(--dur-fast) var(--ease-apple-io), background-color var(--dur-fast) var(--ease-apple-io);
 }
 .node-grid { gap: 16px !important; }
 .dash-main { gap: 16px !important; }
@@ -1201,7 +1174,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .bar-fill.warn, .prog-fill.warn { background: var(--warn) !important; }
 .bar-fill.danger, .prog-fill.danger { background: var(--danger) !important; }
 
-/* Borderless 3-column typographic metrics (NO card-in-card!) */
 .node-metrics-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1215,11 +1187,10 @@ table.data-table tr:hover td { background: var(--surface-2); }
 .node-metric-val { font-size: 20px; font-weight: 600; letter-spacing: -0.025em; color: var(--text); margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .node-metric-bar { height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
 :root[data-theme="light"] .node-metric-bar { background: rgba(0, 0, 0, 0.08); }
-.node-metric-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width .25s ease; }
+.node-metric-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--accent); transition: width 260ms var(--ease-apple); }
 .node-metric-bar.warn > i { background: var(--warn); }
 .node-metric-bar.danger > i { background: var(--danger); }
 
-/* Clean borderless inline metadata line (NO pill boxes!) */
 .node-meta-strip {
   display: flex;
   align-items: center;
@@ -1233,14 +1204,12 @@ table.data-table tr:hover td { background: var(--surface-2); }
 }
 .node-meta-chip { display: inline-flex; align-items: center; gap: 5px; padding: 0; border-radius: 0; background: transparent; border: none; color: var(--text-3); font-size: 12px; }
 
-/* Zero-box Disclosure Row inside Node Cards */
 .hw-tree { margin: 0 !important; gap: 0 !important; border-top: 1px solid var(--divider); }
 .hw-branch { background: transparent !important; border: none !important; border-radius: 0 !important; }
 .hw-branch-head { padding: 10px 0 !important; background: transparent !important; }
 .hw-branch-head:hover { background: transparent !important; color: var(--text) !important; }
 .hw-branch-body { padding: 4px 0 12px !important; border-top: none !important; }
 
-/* Zero-box Offline Banner */
 .offline-metrics-banner {
   background: transparent !important;
   border: none !important;
@@ -1250,7 +1219,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
   margin: 12px 0 0 !important;
 }
 
-/* Clean Node Card Footer Actions */
 .node-actions {
   border-top: 1px solid var(--divider) !important;
   padding-top: 12px !important;
@@ -1275,7 +1243,6 @@ table.data-table tr:hover td { background: var(--surface-2); }
 }
 .node-actions .btn-danger:hover { background: var(--danger-soft) !important; color: var(--danger) !important; }
 
-/* Zero-box Activity List */
 .activity-panel { background: var(--surface) !important; border: 1px solid var(--border) !important; border-radius: 20px !important; padding: 20px !important; }
 .activity-list { gap: 0 !important; }
 .activity-item {
@@ -1294,43 +1261,24 @@ table.data-table tr:hover td { background: var(--surface-2); }
   padding: 12px 4px 4px !important;
 }
 
-/* Primary Buttons: Crisp Apple Pill */
 .btn-primary { border-radius: var(--r-pill) !important; font-weight: 500 !important; letter-spacing: -0.01em; }
 .nav-item.active { background: var(--surface-2) !important; color: var(--text) !important; box-shadow: none !important; font-weight: 600 !important; }
 
-/* Clean Status Pills (text-first, ultra subtle) */
 .pill-ok { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; background: var(--ok-soft); color: var(--ok); }
 .pill-warn { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; background: var(--warn-soft); color: var(--warn); }
 .pill-danger { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; background: var(--danger-soft); color: var(--danger); }
 .pill-neutral { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: var(--r-pill); font-size: 11px; font-weight: 600; background: var(--surface-2); color: var(--text-3); }
 
-/* Tickets Split-Pane (Flat hairlines, zero nested cards) */
 .ticket-split { display: grid; grid-template-columns: minmax(340px, 1.15fr) minmax(360px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .ticket-split { grid-template-columns: 1fr; } }
-.ticket-row { padding: 13px 16px; border-bottom: 1px solid var(--divider); cursor: pointer; transition: background .12s; }
+.ticket-row { padding: 13px 16px; border-bottom: 1px solid var(--divider); cursor: pointer; transition: background-color var(--dur-fast) ease; }
 .ticket-row:hover { background: var(--surface-2); }
 .ticket-row.selected { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 .ticket-comment { padding: 10px 0; border-bottom: 1px solid var(--divider); }
 .ticket-comment:last-child { border-bottom: none; }
 .ticket-comment.internal { padding: 10px 12px; border-radius: var(--r-sm); background: var(--warn-soft); border-bottom: none; margin: 6px 0; }
-/* ==================== APPLE VISIONOS LIQUID GLASS + 1.33px CONCENTRIC PHYSICS ==================== */
-html, body {
-  background: radial-gradient(1200px 700px at 15% -10%, rgba(10, 132, 255, 0.11), transparent 60%),
-              radial-gradient(900px 600px at 90% 110%, rgba(48, 209, 88, 0.07), transparent 55%),
-              var(--bg) !important;
-}
-:root[data-glass="off"] body { background: var(--bg) !important; }
-:root[data-glass="off"] .kpi-grid,
-:root[data-glass="off"] .node-card,
-:root[data-glass="off"] .card,
-:root[data-glass="off"] .activity-panel {
-  background: var(--surface) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  box-shadow: none !important;
-}
 
-/* Uniform 1.33px concentric gap on segmented tracks, pills & switches (matches reference) */
+/* ==================== UNIFIED APPLE MOTION & LIQUID GLASS SYSTEM ==================== */
 .segmented {
   padding: var(--corner-gap) !important;
   border-radius: 999px !important;
@@ -1347,7 +1295,7 @@ html, body {
   height: auto !important;
   border: 0 !important;
   border-radius: 999px !important;
-  transition: transform 0.34s var(--spring), width 0.34s var(--spring) !important;
+  transition: transform 260ms var(--ease-apple), width 260ms var(--ease-apple) !important;
 }
 .segmented .seg-btn {
   display: inline-flex !important;
@@ -1355,63 +1303,81 @@ html, body {
   justify-content: center !important;
   line-height: 1 !important;
   border-radius: 999px !important;
-  transition: color 0.2s ease, transform 0.28s var(--spring) !important;
-}
-.segmented .seg-btn:active { transform: scale(0.95); }
-
-/* Softened Transitions on interactive controls (NO scale on hover/click — text stays 100% crisp & stationary) */
-.btn, .chip, .nav-item, .seg-btn, .apple-switch, .hw-branch-head, .shell-tab, .dropdown-item, .uset-cat-btn, .uset-enum-opt {
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease, opacity 0.18s ease !important;
-}
-.btn:hover:not(:disabled), .shell-tab:hover:not(:disabled) { transform: none !important; }
-.btn:active:not(:disabled), .shell-tab:active:not(:disabled) { transform: none !important; opacity: 0.86; }
-.nav-item:hover { transform: none !important; }
-.nav-item:active { transform: none !important; opacity: 0.88; }
-.dropdown-item:hover { transform: none !important; }
-.dropdown-item:active { transform: none !important; opacity: 0.88; }
-.segmented .seg-btn:active, .uset-cat-btn:hover, .uset-cat-btn:active, .uset-enum-opt:active,
-.chip-scroll-strip .chip:hover:not(:disabled), .chip-scroll-strip .chip:active:not(:disabled) {
-  transform: none !important;
-}
-:root[data-physics="off"] .btn,
-:root[data-physics="off"] .chip,
-:root[data-physics="off"] .nav-item,
-:root[data-physics="off"] .seg-btn,
-:root[data-physics="off"] .apple-switch,
-:root[data-physics="off"] .hw-branch-head,
-:root[data-physics="off"] .shell-tab,
-:root[data-physics="off"] .dropdown-item,
-:root[data-physics="off"] .uset-cat-btn,
-:root[data-physics="off"] .uset-enum-opt {
-  transition: none !important;
-  transform: none !important;
+  transition: color var(--dur-fast) ease, opacity var(--dur-fast) ease !important;
 }
 
-/* Popup, Modal, Dropdown & Toast Spring Animations */
-@keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* Restraint rule: ZERO scale/translate on interactive text, buttons, tabs, chips, or nav items */
+.btn, .chip, .nav-item, .seg-btn, .hw-branch-head, .shell-tab, .dropdown-item,
+.uset-cat-btn, .uset-enum-opt, .rail-group-trigger {
+  transition: background-color var(--dur-fast) var(--ease-apple-io),
+              border-color var(--dur-fast) var(--ease-apple-io),
+              color var(--dur-fast) var(--ease-apple-io),
+              opacity var(--dur-fast) ease !important;
+}
+.btn:hover:not(:disabled), .btn:active:not(:disabled),
+.chip:hover:not(:disabled), .chip:active:not(:disabled),
+.shell-tab:hover:not(:disabled), .shell-tab:active:not(:disabled),
+.nav-item:hover, .nav-item:active,
+.dropdown-item:hover, .dropdown-item:active,
+.segmented .seg-btn:hover, .segmented .seg-btn:active,
+.uset-cat-btn:hover, .uset-cat-btn:active,
+.uset-enum-opt:hover, .uset-enum-opt:active,
+.rail-group-trigger:hover, .rail-group-trigger:active {
+  transform: none !important;
+}
+.btn:active:not(:disabled),
+.chip:active:not(:disabled),
+.shell-tab:active:not(:disabled),
+.nav-item:active,
+.dropdown-item:active,
+.segmented .seg-btn:active,
+.uset-cat-btn:active,
+.uset-enum-opt:active,
+.rail-group-trigger:active {
+  opacity: 0.82;
+}
+
+/* Crisp, Damped Apple Keyframes (subtle travel, no overshoot or rubbery zoom) */
+@keyframes viewFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @keyframes modalSpringIn {
-  0% { opacity: 0; transform: scale(0.91) translateY(14px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes popSpringIn {
-  0% { opacity: 0; transform: scale(0.92) translateY(-6px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes flyoutIn {
+  from { opacity: 0; transform: translateX(-6px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 @keyframes toastSpringIn {
-  0% { opacity: 0; transform: translateX(22px) scale(0.94); }
-  100% { opacity: 1; transform: translateX(0) scale(1); }
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 @keyframes dirtyBarIn {
-  0% { opacity: 0; transform: translateY(14px) scale(0.96); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
 }
+@keyframes panelReveal {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .modal-backdrop.open {
-  animation: modalFadeIn 0.2s ease both;
+  animation: modalFadeIn 180ms ease-out both;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 .modal-backdrop.open .modal {
-  animation: modalSpringIn 0.36s var(--spring) both;
+  animation: modalSpringIn 260ms var(--ease-apple) both;
   border-radius: var(--card-radius) !important;
   background: var(--glass-surface) !important;
   backdrop-filter: blur(28px) saturate(170%);
@@ -1420,37 +1386,17 @@ html, body {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), var(--glass-specular) !important;
 }
 .pop-menu:not(.hidden), .dropdown.open .dropdown-menu, .mesh-more-menu:not(.hidden) {
-  animation: popSpringIn 0.28s var(--spring) both;
+  animation: popSpringIn 200ms var(--ease-apple) both;
   transform-origin: top right;
   border-radius: 14px !important;
   backdrop-filter: blur(24px) saturate(165%);
   -webkit-backdrop-filter: blur(24px) saturate(165%);
 }
 .dropdown.open .dropdown-menu { transform-origin: bottom right; }
-.toast { animation: toastSpringIn 0.34s var(--spring) both; border-radius: 12px !important; }
-.uset-dirty-bar:not(.hidden) { animation: dirtyBarIn 0.34s var(--spring) both; }
-:root[data-physics="off"] .modal-backdrop.open,
-:root[data-physics="off"] .modal-backdrop.open .modal,
-:root[data-physics="off"] .pop-menu,
-:root[data-physics="off"] .dropdown.open .dropdown-menu,
-:root[data-physics="off"] .mesh-more-menu,
-:root[data-physics="off"] .toast,
-:root[data-physics="off"] .uset-dirty-bar { animation: none !important; }
-:root[data-physics="off"] .segmented .seg-thumb {
-  transition: none !important;
-}
+.toast { animation: toastSpringIn 240ms var(--ease-apple) both; border-radius: 12px !important; }
+.uset-dirty-bar:not(.hidden) { animation: dirtyBarIn 240ms var(--ease-apple) both; }
 
-/* Liquid Glass Elevated Surfaces (zero nested cards) */
-.kpi-grid, .node-card, .card, .activity-panel {
-  background: var(--glass-surface) !important;
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
-  border: 1px solid var(--glass-border) !important;
-  box-shadow: var(--glass-specular) !important;
-  border-radius: var(--card-radius) !important;
-}
-
-/* Apple iOS / visionOS Liquid Slide Toggle Switch (with exact 1.33px uniform inset gap) */
+/* Apple iOS / macOS Toggle Switch */
 .apple-switch {
   position: relative;
   display: inline-flex;
@@ -1463,6 +1409,7 @@ html, body {
   border: 1px solid var(--glass-border);
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 220ms var(--ease-apple-io), border-color 220ms var(--ease-apple-io);
 }
 :root[data-theme="light"] .apple-switch { background: rgba(0, 0, 0, 0.14); }
 .apple-switch::after {
@@ -1477,7 +1424,7 @@ html, body {
   background: #FFFFFF;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
   transform: translateX(0);
-  transition: transform 0.36s var(--spring), width 0.22s var(--spring);
+  transition: transform 280ms var(--ease-apple), width 180ms var(--ease-apple);
 }
 .apple-switch[aria-checked="true"] {
   background: var(--accent);
@@ -1489,7 +1436,7 @@ html, body {
 .apple-switch:active::after { width: 25px; }
 .apple-switch[aria-checked="true"]:active::after { transform: translateX(16px); }
 
-/* Main Settings Hub rows (flat hairline rows, ZERO nested cards) */
+/* Main Settings Hub rows */
 .mset-section-title { font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); margin-bottom: 8px; }
 .mset-row {
   display: flex;
@@ -1506,7 +1453,7 @@ html, body {
 .mset-var-pair { display: flex; align-items: center; gap: 6px; }
 .mset-var-pair .mset-var-input { width: 74px; }
 
-/* iOS "slide to power off" Liquid Slider */
+/* iOS "slide to power off" Slider */
 .slide-power-wrap { margin-top: 10px; user-select: none; -webkit-user-select: none; }
 .slide-power-track {
   position: relative;
@@ -1534,7 +1481,7 @@ html, body {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: slideShimmer 2.4s linear infinite;
+  animation: slideShimmer 2.6s linear infinite;
 }
 @keyframes slideShimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
 .slide-power-knob {
@@ -1552,11 +1499,11 @@ html, body {
   justify-content: center;
   cursor: grab;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  transition: transform 0.34s var(--spring);
+  transition: transform 280ms var(--ease-apple);
 }
 .slide-power-knob.dragging { cursor: grabbing; transition: none; }
 
-/* Unified Schema-Driven Settings Layout (Apple System Settings — zero nested cards) */
+/* Unified Schema-Driven Settings Layout */
 .uset-restart-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   padding: 12px 16px; border-radius: 14px; margin-bottom: 14px;
@@ -1569,10 +1516,8 @@ html, body {
 .uset-cat-btn {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 8px 12px; border-radius: 10px; color: var(--text-3); font-size: 13px; font-weight: 500; text-align: left;
-  transition: transform 0.3s var(--spring), background 0.16s ease, color 0.16s ease;
 }
-.uset-cat-btn:hover { background: var(--surface-2); color: var(--text); transform: translateX(2px); }
-.uset-cat-btn:active { transform: scale(0.96); }
+.uset-cat-btn:hover { background: var(--surface-2); color: var(--text); }
 .uset-cat-btn.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
 .uset-row {
   display: flex; align-items: flex-start; justify-content: space-between; gap: 18px;
@@ -1594,9 +1539,7 @@ html, body {
 .uset-enum-opt {
   display: inline-flex; align-items: center; justify-content: center; height: 26px; line-height: 1;
   padding: 0 11px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--text-3);
-  transition: transform 0.28s var(--spring), background 0.18s ease, color 0.18s ease;
 }
-.uset-enum-opt:active { transform: scale(0.94); }
 .uset-enum-opt.active { background: var(--cream); color: var(--on-cream); font-weight: 600; }
 .uset-dirty-bar {
   position: sticky; bottom: 12px; z-index: 40;
@@ -1607,11 +1550,10 @@ html, body {
 }
 :root[data-theme="light"] .uset-dirty-bar { background: rgba(255, 255, 255, 0.92); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12); }
 
-/* Expandable / Collapsible / Resizable Unified Settings Center */
+/* Expandable / Collapsible / Resizable Unified Settings Center (explicit properties, no transition: all) */
 #unified-settings-card {
-  transition: all 0.36s var(--spring);
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) var(--ease-apple);
 }
-#unified-settings-card.uset-collapsed .uset-body-wrap,
 #unified-settings-card.uset-collapsed .uset-dirty-bar,
 #unified-settings-card.uset-collapsed .uset-resize-handle {
   display: none !important;
@@ -1630,7 +1572,7 @@ html, body {
   flex-direction: column !important;
   overflow: hidden !important;
   box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), var(--glass-specular) !important;
-  animation: modalSpringIn 0.34s var(--spring) both;
+  animation: modalSpringIn 260ms var(--ease-apple) both;
 }
 #unified-settings-card.uset-expanded .uset-body-wrap {
   flex: 1;
@@ -1640,6 +1582,10 @@ html, body {
 }
 #unified-settings-card .uset-body-wrap {
   overflow-y: auto;
+  transition: opacity 200ms ease;
+}
+#unified-settings-card.uset-collapsed .uset-body-wrap {
+  display: none !important;
 }
 .uset-resize-handle {
   height: 10px;
@@ -1656,25 +1602,24 @@ html, body {
   height: 4px;
   border-radius: 999px;
   background: var(--border-hi);
-  transition: background 0.16s ease, width 0.2s var(--spring);
+  transition: background-color var(--dur-fast) ease, width var(--dur-base) var(--ease-apple);
 }
 .uset-resize-handle:hover::before {
-  width: 68px;
+  width: 64px;
   background: var(--accent);
 }
 
-/* Compact mode toggle */
 :root[data-compact="on"] .node-card { padding: 14px 16px !important; }
 :root[data-compact="on"] .node-metrics-3 { padding: 10px 0 8px; margin-top: 8px; }
 :root[data-compact="on"] .node-metric-val { font-size: 17px; }
 
-/* ==================== SKETCH REDESIGN: BLANK CANVAS + BOTTOM-RIGHT MAST STAR LIGHT + SOFT GLASS ==================== */
+/* ==================== BLANK CANVAS + BOTTOM-RIGHT MAST STAR LIGHT + SOFT GLASS ==================== */
 html, body {
   background: var(--bg) !important;
   overflow: hidden;
 }
 
-/* Bottom-Right MAST Star Cinematic Volumetric God Rays (Linear / Vercel / Raycast dark UI aesthetic) */
+/* Bottom-Right MAST Star — Inverse-Square Natural Light + Subtle Rays + Anti-Banding Grain */
 #mast-ambient-light {
   position: fixed;
   inset: 0;
@@ -1687,93 +1632,89 @@ html, body {
   position: absolute;
   inset: 0;
   mix-blend-mode: screen;
-  -webkit-mask-image: radial-gradient(circle at calc(100% - 66px) calc(100% - 66px), #000 0%, rgba(0, 0, 0, 0.48) 36%, rgba(0, 0, 0, 0.14) 56%, transparent 74%);
-  mask-image: radial-gradient(circle at calc(100% - 66px) calc(100% - 66px), #000 0%, rgba(0, 0, 0, 0.48) 36%, rgba(0, 0, 0, 0.14) 56%, transparent 74%);
+  -webkit-mask-image: radial-gradient(circle at calc(100% - 66px) calc(100% - 66px), #000 0%, rgba(0, 0, 0, 0.42) 32%, transparent 66%);
+  mask-image: radial-gradient(circle at calc(100% - 66px) calc(100% - 66px), #000 0%, rgba(0, 0, 0, 0.42) 32%, transparent 66%);
 }
-/* Back Ray Layer: wide organic atmospheric beams (54px blur) */
 #mast-ambient-light .mast-rays-far {
   position: absolute;
-  right: -634px;
-  bottom: -634px;
-  width: 1400px;
-  height: 1400px;
+  right: -534px;
+  bottom: -534px;
+  width: 1200px;
+  height: 1200px;
   background: conic-gradient(
-    from 195deg at 50% 50%,
+    from 198deg at 50% 50%,
     transparent 0deg,
-    rgba(214, 228, 255, 0.11) 14deg,
-    transparent 34deg,
-    rgba(226, 236, 255, 0.08) 52deg,
-    rgba(202, 220, 255, 0.13) 68deg,
-    transparent 96deg,
-    rgba(226, 236, 255, 0.07) 122deg,
-    transparent 148deg,
-    rgba(218, 232, 255, 0.12) 174deg,
-    transparent 208deg,
-    rgba(226, 236, 255, 0.09) 236deg,
-    transparent 268deg,
-    rgba(210, 226, 255, 0.12) 294deg,
-    transparent 326deg,
-    rgba(226, 236, 255, 0.08) 344deg,
+    rgba(210, 226, 255, 0.055) 10deg,
+    transparent 24deg,
+    transparent 44deg,
+    rgba(220, 234, 255, 0.04) 56deg,
+    transparent 74deg,
+    rgba(200, 220, 255, 0.05) 118deg,
+    transparent 142deg,
+    transparent 205deg,
+    rgba(215, 230, 255, 0.045) 222deg,
+    transparent 244deg,
+    rgba(210, 226, 255, 0.05) 304deg,
+    transparent 332deg,
     transparent 360deg
   );
-  filter: blur(54px);
-  animation: mastRaysDriftFar 38s ease-in-out infinite alternate;
+  filter: blur(36px);
+  animation: mastRaysDriftFar 24s ease-in-out infinite alternate;
 }
-/* Front Ray Layer: irregular sharper distinct god-ray shafts (20px blur) */
 #mast-ambient-light .mast-rays-near {
   position: absolute;
-  right: -584px;
-  bottom: -584px;
-  width: 1300px;
-  height: 1300px;
+  right: -484px;
+  bottom: -484px;
+  width: 1100px;
+  height: 1100px;
   background: conic-gradient(
-    from 210deg at 50% 50%,
+    from 206deg at 50% 50%,
     transparent 0deg,
-    rgba(232, 240, 255, 0.13) 5deg,
-    transparent 13deg,
-    transparent 31deg,
-    rgba(226, 236, 255, 0.09) 39deg,
-    transparent 49deg,
-    rgba(238, 244, 255, 0.15) 66deg,
-    rgba(214, 228, 255, 0.06) 76deg,
-    transparent 88deg,
-    transparent 118deg,
-    rgba(226, 236, 255, 0.12) 127deg,
-    transparent 137deg,
-    rgba(234, 242, 255, 0.10) 162deg,
-    transparent 176deg,
-    transparent 214deg,
-    rgba(226, 236, 255, 0.14) 223deg,
-    transparent 234deg,
-    rgba(218, 232, 255, 0.09) 271deg,
-    transparent 285deg,
-    rgba(232, 240, 255, 0.13) 318deg,
-    transparent 331deg,
+    rgba(255, 255, 255, 0.055) 7deg,
+    transparent 17deg,
+    transparent 30deg,
+    rgba(225, 236, 255, 0.035) 39deg,
+    transparent 52deg,
+    transparent 74deg,
+    rgba(240, 246, 255, 0.05) 83deg,
+    transparent 96deg,
+    transparent 210deg,
+    rgba(230, 240, 255, 0.04) 220deg,
+    transparent 236deg,
     transparent 360deg
   );
-  filter: blur(20px);
-  animation: mastRaysDriftNear 29s ease-in-out infinite alternate;
+  filter: blur(22px);
+  animation: mastRaysDriftNear 18s ease-in-out infinite alternate;
 }
-/* 2-Stage Core Bloom anchored directly on star center */
+/* Multi-stop Inverse-Square Core + Wide Cool Halo anchored on exact star center (right 66px, bottom 66px) */
 #mast-ambient-light .mast-core-bloom {
   position: absolute;
   inset: 0;
   mix-blend-mode: screen;
+  transform-origin: calc(100% - 66px) calc(100% - 66px);
   background:
-    radial-gradient(115px 115px at calc(100% - 66px) calc(100% - 66px), rgba(238, 245, 255, 0.24) 0%, rgba(218, 232, 255, 0.11) 36%, transparent 74%),
-    radial-gradient(460px 420px at calc(100% - 66px) calc(100% - 66px), rgba(214, 228, 255, 0.11) 0%, rgba(196, 214, 248, 0.04) 40%, transparent 74%);
-  animation: mastCoreBreathe 32s ease-in-out infinite alternate;
+    radial-gradient(circle at calc(100% - 66px) calc(100% - 66px),
+      rgba(255, 255, 255, 0.52) 0%,
+      rgba(255, 255, 255, 0.22) 3%,
+      rgba(220, 230, 255, 0.10) 8%,
+      rgba(200, 215, 255, 0.05) 18%,
+      rgba(180, 200, 255, 0.02) 35%,
+      transparent 60%),
+    radial-gradient(ellipse 75% 68% at calc(100% - 66px) calc(100% - 66px),
+      rgba(150, 175, 255, 0.075) 0%,
+      rgba(120, 150, 230, 0.03) 40%,
+      transparent 74%);
+  filter: blur(26px);
+  animation: mastCoreBreathe 10s ease-in-out infinite;
 }
-/* 2.5% SVG fractalNoise Grain to eliminate 8-bit dark gradient banding */
+/* Anti-banding film grain overlay */
 #mast-ambient-light .mast-grain {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0.026;
+  opacity: 0.055;
   mix-blend-mode: overlay;
-  -webkit-mask-image: radial-gradient(circle at calc(100% - 66px) calc(100% - 66px), #000 0%, transparent 76%);
-  mask-image: radial-gradient(circle at calc(100% - 66px) calc(100% - 66px), #000 0%, transparent 76%);
 }
 #mast-ambient-light .mast-corner-star {
   position: absolute;
@@ -1781,35 +1722,27 @@ html, body {
   bottom: 18px;
   width: 96px;
   height: 96px;
-  opacity: 0.46;
-  filter: drop-shadow(0 0 12px rgba(226, 236, 255, 0.52));
+  opacity: 0.62;
+  filter: drop-shadow(0 0 14px rgba(220, 232, 255, 0.62));
 }
 @keyframes mastRaysDriftFar {
-  0%   { transform: rotate(-2.4deg) scale(1); opacity: 0.86; }
-  100% { transform: rotate(2.8deg) scale(1.03); opacity: 1; }
+  0%   { transform: rotate(-1.8deg) scale(1); opacity: 0.85; }
+  100% { transform: rotate(2.2deg) scale(1.03); opacity: 1; }
 }
 @keyframes mastRaysDriftNear {
-  0%   { transform: rotate(2.2deg) scale(1.02); opacity: 0.82; }
-  100% { transform: rotate(-2.4deg) scale(0.99); opacity: 1; }
+  0%   { transform: rotate(1.6deg) scale(1.01); opacity: 0.82; }
+  100% { transform: rotate(-1.8deg) scale(0.99); opacity: 1; }
 }
 @keyframes mastCoreBreathe {
-  0%   { opacity: 0.86; }
-  100% { opacity: 1; }
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.045); }
 }
 :root[data-theme="light"] #mast-ambient-light .mast-rays-mask,
-:root[data-theme="light"] #mast-ambient-light .mast-core-bloom { mix-blend-mode: multiply; opacity: 0.35; }
+:root[data-theme="light"] #mast-ambient-light .mast-core-bloom { mix-blend-mode: multiply; opacity: 0.28; }
 :root[data-theme="light"] #mast-ambient-light .mast-corner-star { opacity: 0.24; filter: drop-shadow(0 0 10px rgba(10, 132, 255, 0.22)); }
 :root[data-glass="off"] #mast-ambient-light { display: none; }
-:root[data-physics="off"] #mast-ambient-light .mast-rays-far,
-:root[data-physics="off"] #mast-ambient-light .mast-rays-near,
-:root[data-physics="off"] #mast-ambient-light .mast-core-bloom { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  #mast-ambient-light .mast-rays-far,
-  #mast-ambient-light .mast-rays-near,
-  #mast-ambient-light .mast-core-bloom { animation: none !important; }
-}
 
-/* Universal Frosted Glass ("buğulu cam") on EVERY card, panel, toolbar, table, modal, input & rail */
+/* Universal Frosted Glass */
 .sidebar, .topbar, .card, .node-card, .kpi-grid, .activity-panel, .login-card,
 .desktop-toolbar, .desktop-keys, .desktop-stage, .terminal-box, .mesh-threads, .mesh-chat,
 .pop-menu, .dropdown-menu, .mesh-more-menu, .toast, .rail-flyout, .live-status-bar,
@@ -1870,44 +1803,12 @@ html, body {
   box-shadow: none !important;
 }
 
-/* Zero text scaling on buttons/nav; smooth slide/fade on all collapsible panels */
-.btn:hover:not(:disabled), .shell-tab:hover:not(:disabled),
-.btn:active:not(:disabled), .shell-tab:active:not(:disabled),
-.nav-item:hover, .nav-item:active,
-.rail-group-trigger:hover, .rail-group-trigger:active { transform: none !important; }
-.nav-item.active::before, .nav-item.active::after { display: none !important; }
+/* Smooth reveal for collapsible drawers, accordions & details */
+.hw-branch.open .hw-branch-body { display: block; animation: panelReveal 200ms var(--ease-apple) both; }
+#app-shell.rail-expanded .rail-group.open .rail-sublist { display: flex; animation: panelReveal 200ms var(--ease-apple) both; }
+.tool-card[open] .tool-card-body, .login-help[open] > div { animation: panelReveal 180ms var(--ease-apple) both; }
 
-/* Smooth open/close animations for ALL collapsible drawers, accordions, settings & details */
-.mesh-main { flex: 1; min-width: 0; }
-.mesh-layout.sessions-collapsed .mesh-threads {
-  width: 0 !important;
-  opacity: 0 !important;
-  border-width: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  pointer-events: none !important;
-}
-@keyframes panelReveal {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.hw-branch.open .hw-branch-body { display: block; animation: panelReveal 0.24s var(--spring) both; }
-#app-shell.rail-expanded .rail-group.open .rail-sublist { display: flex; animation: panelReveal 0.24s var(--spring) both; }
-.tool-card[open] .tool-card-body, .login-help[open] > div { animation: panelReveal 0.22s var(--spring) both; }
-#unified-settings-card .uset-body-wrap {
-  max-height: 2200px;
-  opacity: 1;
-  transition: max-height 0.36s var(--spring), opacity 0.24s ease;
-}
-#unified-settings-card.uset-collapsed .uset-body-wrap {
-  display: block !important;
-  max-height: 0 !important;
-  opacity: 0 !important;
-  overflow: hidden !important;
-  pointer-events: none !important;
-}
-
-/* +1px Thicker Left & Right Borders ONLY on Colored Alert/Notice Cards (e.g. No AI Models, Restart, Pending, Countdown) */
+/* +1px Thicker Left & Right Borders on Alert/Notice Cards */
 .no-model-alert,
 .uset-restart-banner,
 .pending-card,
@@ -1918,7 +1819,7 @@ html, body {
   border-right-width: 2px !important;
 }
 
-/* Flex Shell Layout (smooth width transition, zero grid overlap/jitter, min 1.33px separation) */
+/* Flex Shell Layout */
 #app-shell {
   position: relative;
   z-index: 1;
@@ -1943,13 +1844,13 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  transition: width 0.36s var(--spring);
+  transition: width var(--dur-slow) var(--ease-apple);
 }
 #app-shell.rail-expanded .sidebar {
   width: 256px;
 }
 
-/* Brand Header: Star on the RIGHT ("Bu sağda olsun") + Soft Star-to-Line -> MAST -> Star-Unfold */
+/* Brand Header: Restrained Apple Motion (no rubbery squash) */
 .brand-bar {
   display: flex !important;
   align-items: center !important;
@@ -1969,8 +1870,8 @@ html, body {
   white-space: nowrap;
   max-width: 0;
   opacity: 0;
-  transform: translateX(-6px);
-  transition: max-width 0.38s var(--spring), opacity 0.28s ease 0.08s, transform 0.34s var(--spring) 0.06s;
+  transform: translateX(-4px);
+  transition: max-width var(--dur-slow) var(--ease-apple), opacity 220ms ease 50ms, transform var(--dur-base) var(--ease-apple) 40ms;
 }
 #app-shell.rail-expanded .brand-wordmark {
   max-width: 170px;
@@ -1988,12 +1889,12 @@ html, body {
   margin-left: auto;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--glass-border);
-  transition: transform 0.28s var(--spring), background 0.18s ease, border-color 0.18s ease;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, opacity var(--dur-fast) ease;
 }
 #app-shell:not(.rail-expanded) .brand-bar { justify-content: center !important; padding: 6px 0 12px !important; gap: 0 !important; }
 #app-shell:not(.rail-expanded) .brand-star-box { margin-left: 0; }
-.brand-bar:hover .brand-star-box { background: rgba(255, 255, 255, 0.11); border-color: var(--border-hi); transform: scale(1.03); }
-.brand-bar:active .brand-star-box { transform: scale(0.95); }
+.brand-bar:hover .brand-star-box { background: rgba(255, 255, 255, 0.10); border-color: var(--border-hi); }
+.brand-bar:active .brand-star-box { opacity: 0.82; }
 .brand-star-svg {
   width: 34px;
   height: 34px;
@@ -2002,20 +1903,17 @@ html, body {
   filter: drop-shadow(0 0 6px rgba(239, 232, 212, 0.35));
 }
 @keyframes mastStarMorphExpand {
-  0%   { transform: scale(1, 1) rotate(0deg); }
-  36%  { transform: scale(1.28, 0.09) rotate(0deg); }
-  62%  { transform: scale(1.28, 0.09) rotate(0deg); opacity: 0.9; }
-  100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+  0%   { transform: rotate(0deg); opacity: 0.85; }
+  100% { transform: rotate(45deg); opacity: 1; }
 }
 @keyframes mastStarMorphCollapse {
-  0%   { transform: scale(1, 1) rotate(0deg); }
-  40%  { transform: scale(1.22, 0.09) rotate(0deg); }
-  100% { transform: scale(1, 1) rotate(0deg); }
+  0%   { transform: rotate(45deg); opacity: 0.85; }
+  100% { transform: rotate(0deg); opacity: 1; }
 }
-.brand-star-svg.morph-expand { animation: mastStarMorphExpand 0.52s var(--spring) both; }
-.brand-star-svg.morph-collapse { animation: mastStarMorphCollapse 0.42s var(--spring) both; }
+.brand-star-svg.morph-expand { animation: mastStarMorphExpand 320ms var(--ease-apple) both; }
+.brand-star-svg.morph-collapse { animation: mastStarMorphCollapse 280ms var(--ease-apple) both; }
 
-/* 4-Group Compact Rail Buttons (clean non-overlapping flex geometry) */
+/* 4-Group Compact Rail Buttons */
 .rail-sections {
   display: flex;
   flex-direction: column;
@@ -2044,7 +1942,6 @@ html, body {
   background: transparent !important;
   cursor: pointer;
   overflow: visible !important;
-  transition: transform 0.24s var(--spring), background 0.16s ease, color 0.16s ease, border-color 0.16s ease !important;
 }
 #app-shell:not(.rail-expanded) .rail-group-trigger {
   flex-direction: column !important;
@@ -2057,9 +1954,7 @@ html, body {
   background: rgba(255, 255, 255, 0.08) !important;
   border-color: var(--glass-border) !important;
   color: var(--text) !important;
-  transform: none !important;
 }
-.rail-group-trigger:active { transform: scale(0.97) !important; }
 .rail-group-trigger.has-active,
 .rail-group-trigger.active {
   background: rgba(255, 255, 255, 0.11) !important;
@@ -2094,12 +1989,11 @@ html, body {
   height: 14px;
   color: var(--text-3);
   flex-shrink: 0;
-  transition: transform 0.24s var(--spring);
+  transition: transform var(--dur-base) var(--ease-apple);
 }
 #app-shell.rail-expanded .rail-group-chev { display: inline-block; }
 .rail-group.open .rail-group-chev { transform: rotate(90deg); }
 
-/* Sub-items list: inline accordion when expanded (collapsed flyouts render in #rail-flyout-portal on body) */
 .rail-sublist {
   display: none;
   flex-direction: column;
@@ -2152,7 +2046,7 @@ html, body {
   color: var(--danger) !important;
 }
 
-/* Floating Portal Flyout for Collapsed Rail (clean compositing — never clipped or blanked) */
+/* Floating Portal Flyout for Collapsed Rail */
 #rail-flyout-portal {
   position: fixed;
   z-index: 85;
@@ -2170,7 +2064,7 @@ html, body {
   -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
   box-shadow: 0 20px 52px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.11) !important;
-  animation: modalFadeIn 0.16s ease both;
+  animation: flyoutIn 180ms var(--ease-apple) both;
 }
 #rail-flyout-portal.open { display: flex; }
 :root[data-theme="light"] #rail-flyout-portal {
@@ -2201,11 +2095,28 @@ html, body {
 #rail-flyout-portal .nav-item:hover { background: rgba(255, 255, 255, 0.08); color: var(--text); }
 #rail-flyout-portal .nav-item.active { background: rgba(255, 255, 255, 0.12); color: var(--cream); }
 
-/* Minimum 1.33px breathing room between interactive controls & cards everywhere */
+/* Minimum 1.33px breathing room between interactive controls & cards */
 .toolbar, .topbar-left, .topbar-right, .node-actions, .uset-ctrl, .rmm-subnav, .tab-strip, .quick-strip {
   gap: max(var(--corner-gap), 8px) !important;
 }
 .node-actions { gap: max(var(--corner-gap), 6px) !important; }
+
+/* ==================== REDUCED MOTION & PHYSICS-OFF OVERRIDES ==================== */
+:root[data-physics="off"] *,
+:root[data-physics="off"] *::before,
+:root[data-physics="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -2217,7 +2128,7 @@ html, body {
   <div class="mast-core-bloom"></div>
   <svg class="mast-grain" aria-hidden="true">
     <filter id="mast-noise-filter">
-      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
     </filter>
     <rect width="100%" height="100%" filter="url(#mast-noise-filter)"/>
   </svg>
@@ -2246,7 +2157,7 @@ html, body {
       </p>
       <div id="setup-code-wrap" class="hidden" style="margin-bottom:12px;">
         <label class="field-label" for="setup-code-input">6-Character Setup Code (from Master terminal)</label>
-        <input id="setup-code-input" class="input mono" placeholder="ABC234" autocomplete="off" style="text-transform:uppercase;">
+        <input id="setup-code-input" class="input mono" placeholder="ABC234" autocomplete="off" spellcheck="false" style="text-transform:uppercase;">
       </div>
       <div style="margin-bottom:12px;">
         <label class="field-label" for="setup-pw-input">New Master Password (min 12 chars, letters + digits)</label>
@@ -2282,9 +2193,9 @@ html, body {
       <details class="login-help">
         <summary>Where do I find or reset my password?</summary>
         <div style="margin-top:7px;">
-          1. On first launch, create your own password directly on localhost (or with the 6-character Setup Code shown in the Master console).<br>
-          2. You can always sign in using the fallback token saved in <span class="mono" style="color:var(--text)">webui_token.txt</span>.<br>
-          3. To reset a forgotten password, launch Master once with <span class="mono" style="color:var(--text)">--reset-webui-password</span>.
+1. On first launch, create your own password directly on localhost (or with the 6-character Setup Code shown in the Master console).<br>
+2. You can always sign in using the fallback token saved in <span class="mono" style="color:var(--text)">webui_token.txt</span>.<br>
+3. To reset a forgotten password, launch Master once with <span class="mono" style="color:var(--text)">--reset-webui-password</span>.
         </div>
       </details>
     </div>
@@ -2294,7 +2205,6 @@ html, body {
 <!-- Main Application Shell -->
 <div id="app-shell" class="hidden">
   <aside class="sidebar" id="main-sidebar">
-    <!-- Top Brand Header: Star on the RIGHT ("Bu sağda olsun"), click to morph Star -> Line -> MAST -> Star -->
     <div class="brand-bar" id="rail-toggle-btn" role="button" tabindex="0" title="Expand / collapse MAST navigation">
       <div class="brand-wordmark">
         <div class="brand-name">MAST</div>
@@ -2307,9 +2217,7 @@ html, body {
       </div>
     </div>
 
-    <!-- 4 Sketch Groups: 1. Fleet Op. | 2. Sec., Tenants | 3. Settings | 4. Acc Out (bottom) -->
     <div class="rail-sections">
-      <!-- 1. Fleet Op. -->
       <div class="rail-group open" data-rail-group="fleet">
         <button type="button" class="rail-group-trigger has-active" data-rail-trigger="fleet" title="Fleet Operations">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -2397,7 +2305,6 @@ html, body {
         </div>
       </div>
 
-      <!-- 2. Sec., Tenants -->
       <div class="rail-group" data-rail-group="security">
         <button type="button" class="rail-group-trigger" data-rail-trigger="security" title="Security &amp; Tenants">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12h6M12 9v6"/></svg>
@@ -2421,7 +2328,6 @@ html, body {
         </div>
       </div>
 
-      <!-- 3. Settings -->
       <div class="rail-group" data-rail-group="settings">
         <button type="button" class="rail-group-trigger nav-item" data-view="settings" title="Settings &amp; Audit">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -2431,7 +2337,6 @@ html, body {
       </div>
     </div>
 
-    <!-- 4. Sign Out -->
     <div class="sidebar-footer">
       <button id="logout-btn" class="btn btn-sm" title="Sign Out">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -2461,7 +2366,6 @@ html, body {
       </div>
     </header>
 
-    <!-- Stage 2: Persistent Server-Backed Scheduled Power Countdown Banner (all views) -->
     <div id="pending-power-banner" class="hidden" role="alert" aria-live="polite"></div>
 
     <main class="view-host">
@@ -2614,7 +2518,7 @@ html, body {
           <button class="chip chip-sm" data-dt-key="Enter">Enter</button>
           <button class="chip chip-sm" data-dt-key="Delete">Del</button>
           <div style="display:flex;gap:6px;margin-left:auto;min-width:250px;align-items:center;">
-            <input id="dt-type-input" class="input input-sm" placeholder="Type text to send...">
+            <input id="dt-type-input" class="input input-sm" placeholder="Type text to send..." autocomplete="off">
             <button id="dt-type-send" class="btn btn-accent btn-sm">Send</button>
           </div>
         </div>
@@ -2646,7 +2550,7 @@ html, body {
         <div id="con-output" class="terminal-box"></div>
         <div id="con-sudo-bar" class="sudo-banner hidden">
           <span class="mono" id="con-sudo-label" style="color:var(--warn);font-size:12.5px;">[sudo] password required:</span>
-          <input id="con-sudo-input" type="password" class="input" style="max-width:260px;" placeholder="Sudo password (never stored)">
+          <input id="con-sudo-input" type="password" class="input" style="max-width:260px;" placeholder="Sudo password (never stored)" autocomplete="off">
           <button id="con-sudo-send" class="btn btn-warn btn-sm">Authenticate</button>
           <button id="con-sudo-cancel" class="btn btn-sm">Cancel</button>
         </div>
@@ -2680,7 +2584,7 @@ html, body {
 
         <div class="breadcrumbs-bar">
           <div id="files-crumbs" class="crumbs-list"></div>
-          <input id="files-jump" class="input input-sm mono" style="width:240px;" placeholder="Jump to path...">
+          <input id="files-jump" class="input input-sm mono" style="width:240px;" placeholder="Jump to path..." autocomplete="off" spellcheck="false">
           <button id="files-jump-btn" class="btn btn-xs">Go</button>
           <button id="files-up-btn" class="btn btn-accent btn-xs">Up</button>
         </div>
@@ -2726,8 +2630,8 @@ html, body {
         <div id="sys-pane-processes" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;">
           <div class="card" style="padding:10px 13px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex-shrink:0;">
             <span class="overline">Launch Application</span>
-            <input id="proc-launch-cmd" class="input input-sm mono" style="max-width:280px;" placeholder="Executable or app (e.g. notepad.exe)">
-            <input id="proc-launch-cwd" class="input input-sm mono" style="max-width:220px;" placeholder="Working dir (optional)">
+            <input id="proc-launch-cmd" class="input input-sm mono" style="max-width:280px;" placeholder="Executable or app (e.g. notepad.exe)" autocomplete="off" spellcheck="false">
+            <input id="proc-launch-cwd" class="input input-sm mono" style="max-width:220px;" placeholder="Working dir (optional)" autocomplete="off" spellcheck="false">
             <button id="proc-launch-btn" class="btn btn-primary btn-sm">Launch</button>
             <span class="mono" id="proc-count-label" style="margin-left:auto;font-size:12px;color:var(--muted);">0 processes</span>
           </div>
@@ -2805,7 +2709,6 @@ html, body {
           </aside>
 
           <div class="mesh-main">
-            <!-- Session Header Bar -->
             <div class="chat-header">
               <div style="display:flex;align-items:center;gap:8px;min-width:0;">
                 <button id="mesh-toggle-sessions" class="btn btn-xs" title="Show or hide sessions sidebar">Sessions</button>
@@ -2823,7 +2726,6 @@ html, body {
               </div>
             </div>
 
-            <!-- No-Model Amber Alert Box (shown only when 0 models exist) -->
             <div id="mesh-no-model-alert" class="no-model-alert hidden">
               <div class="no-model-alert-body">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" style="flex-shrink:0;margin-top:2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -2838,13 +2740,11 @@ html, body {
               </div>
             </div>
 
-            <!-- Collapsed One-Line Summary Bar (shown when chatting & bar collapsed) -->
             <div id="mesh-summary-bar" class="mesh-summary-bar hidden">
               <div class="mesh-route-pills" id="mesh-summary-pills"></div>
               <button id="mesh-expand-controls" class="btn btn-xs">Configure</button>
             </div>
 
-            <!-- Expanded Mesh Orchestration Control Bar -->
             <div id="mesh-controls" class="mesh-controls">
               <div class="mesh-controls-row">
                 <div class="mesh-ctrl-field" style="flex:1.35 1 240px;">
@@ -2877,10 +2777,8 @@ html, body {
               </div>
             </div>
 
-            <!-- Chat Feed (renders Empty State Hero + Prompt Card Grid OR Messages) -->
             <div id="mesh-chat-feed" class="chat-feed"></div>
 
-            <!-- Live Running Status Bar with Cancel -->
             <div id="mesh-live-status" class="live-status-bar hidden">
               <div class="live-status-left">
                 <span class="dot-breathe"></span>
@@ -2890,10 +2788,8 @@ html, body {
               <button id="mesh-cancel-btn" class="btn btn-danger btn-xs">Cancel</button>
             </div>
 
-            <!-- Compact Horizontal Quick Chips Strip (shown ONLY once conversation starts) -->
             <div id="mesh-chip-strip" class="chip-scroll-strip hidden"></div>
 
-            <!-- Auto-Growing Composer + Live Route Hint -->
             <div class="composer-wrap">
               <div class="composer-box">
                 <textarea id="mesh-input" class="input composer-textarea" rows="1" placeholder="Ask the agent to inspect or control the target node..."></textarea>
@@ -2943,7 +2839,6 @@ html, body {
 
       <!-- 8. SETTINGS & AUDIT -->
       <section id="view-settings" class="view">
-        <!-- UNIFIED SCHEMA-DRIVEN SETTINGS HUB (Single Source of Truth: Backend + Frontend) -->
         <div id="uset-restart-banner" class="uset-restart-banner hidden" role="alert">
           <div>
             <strong style="font-size:13.5px;">Restart Required to Apply Startup Changes</strong>
@@ -3035,11 +2930,11 @@ html, body {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
               <div>
                 <label class="field-label" for="set-cur-pw">Current Password / Token</label>
-                <input id="set-cur-pw" type="password" class="input" placeholder="Leave blank if not yet set">
+                <input id="set-cur-pw" type="password" class="input" placeholder="Leave blank if not yet set" autocomplete="off">
               </div>
               <div>
                 <label class="field-label" for="set-new-pw">New Master Password</label>
-                <input id="set-new-pw" type="password" class="input" placeholder="Min 12 chars (letters + digits)">
+                <input id="set-new-pw" type="password" class="input" placeholder="Min 12 chars (letters + digits)" autocomplete="new-password">
               </div>
             </div>
             <button id="set-save-pw" class="btn btn-primary btn-sm">Update Password</button>
@@ -3048,7 +2943,7 @@ html, body {
           <div class="card">
             <div class="overline" style="margin-bottom:6px;">Custom AI Compute Endpoints</div>
             <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Register external Ollama, llama.cpp, LM Studio, or OpenAI-compatible HTTP endpoints (one per line) for SI Mesh discovery.</div>
-            <textarea id="set-ai-endpoints" class="textarea" style="min-height:62px;" placeholder="http://192.168.1.50:11434&#10;http://192.168.1.60:18080"></textarea>
+            <textarea id="set-ai-endpoints" class="textarea" style="min-height:62px;" placeholder="http://192.168.1.50:11434&#10;http://192.168.1.60:18080" spellcheck="false"></textarea>
             <div style="display:flex;gap:8px;margin-top:10px;">
               <button id="set-save-endpoints" class="btn btn-primary btn-sm">Save &amp; Rescan Mesh</button>
             </div>
@@ -3225,7 +3120,7 @@ html, body {
               </div>
               <button id="rmm-imp-run" class="btn btn-primary btn-sm">Import Devices</button>
             </div>
-            <textarea id="rmm-imp-payload" class="textarea mono" style="min-height:130px;font-size:12px;" placeholder="Organization,Client,Site,Group,Hostname,IP,MAC,OS&#10;Acme MSP,Contoso,HQ,Finance,FIN-WS-01,10.0.1.24,AA:BB:CC:DD:EE:01,Windows 11"></textarea>
+            <textarea id="rmm-imp-payload" class="textarea mono" style="min-height:130px;font-size:12px;" placeholder="Organization,Client,Site,Group,Hostname,IP,MAC,OS&#10;Acme MSP,Contoso,HQ,Finance,FIN-WS-01,10.0.1.24,AA:BB:CC:DD:EE:01,Windows 11" spellcheck="false"></textarea>
             <div id="rmm-imp-result" class="mono" style="font-size:12px;color:var(--text-3);margin-top:8px;"></div>
           </div>
         </div>
@@ -3287,12 +3182,12 @@ html, body {
               </div>
             </div>
             <div id="rmm-ch-webhook-fields" class="rmm-form-row hidden" style="margin-bottom:10px;">
-              <div><label class="field-label" for="rmm-ch-url">Webhook URL / Bot Token</label><input id="rmm-ch-url" class="input input-sm mono" placeholder="https://hooks.slack.com/... or 123456:ABC"></div>
-              <div><label class="field-label" for="rmm-ch-chat">Telegram Chat ID (if Telegram)</label><input id="rmm-ch-chat" class="input input-sm mono" placeholder="-100123456789"></div>
+              <div><label class="field-label" for="rmm-ch-url">Webhook URL / Bot Token</label><input id="rmm-ch-url" class="input input-sm mono" placeholder="https://hooks.slack.com/... or 123456:ABC" autocomplete="off" spellcheck="false"></div>
+              <div><label class="field-label" for="rmm-ch-chat">Telegram Chat ID (if Telegram)</label><input id="rmm-ch-chat" class="input input-sm mono" placeholder="-100123456789" autocomplete="off" spellcheck="false"></div>
             </div>
             <div id="rmm-ch-smtp-fields" style="margin-bottom:10px;">
               <div class="rmm-form-row" style="margin-bottom:6px;">
-                <div><label class="field-label" for="rmm-ch-smtp-host">SMTP Host</label><input id="rmm-ch-smtp-host" class="input input-sm mono" placeholder="smtp.gmail.com"></div>
+                <div><label class="field-label" for="rmm-ch-smtp-host">SMTP Host</label><input id="rmm-ch-smtp-host" class="input input-sm mono" placeholder="smtp.gmail.com" autocomplete="off" spellcheck="false"></div>
                 <div><label class="field-label" for="rmm-ch-smtp-port">Port</label><input id="rmm-ch-smtp-port" type="number" class="input input-sm mono" value="587" style="width:92px;"></div>
                 <div>
                   <label class="field-label" for="rmm-ch-smtp-tls">Encryption</label>
@@ -3304,12 +3199,12 @@ html, body {
                 </div>
               </div>
               <div class="rmm-form-row" style="margin-bottom:6px;">
-                <div><label class="field-label" for="rmm-ch-smtp-user">SMTP Username</label><input id="rmm-ch-smtp-user" class="input input-sm mono" placeholder="alerts@example.com"></div>
-                <div><label class="field-label" for="rmm-ch-smtp-pass">Password / App Password</label><input id="rmm-ch-smtp-pass" type="password" class="input input-sm mono" placeholder="App password (DPAPI encrypted)"></div>
+                <div><label class="field-label" for="rmm-ch-smtp-user">SMTP Username</label><input id="rmm-ch-smtp-user" class="input input-sm mono" placeholder="alerts@example.com" autocomplete="off" spellcheck="false"></div>
+                <div><label class="field-label" for="rmm-ch-smtp-pass">Password / App Password</label><input id="rmm-ch-smtp-pass" type="password" class="input input-sm mono" placeholder="App password (DPAPI encrypted)" autocomplete="off"></div>
               </div>
               <div class="rmm-form-row">
-                <div><label class="field-label" for="rmm-ch-smtp-from">From Email</label><input id="rmm-ch-smtp-from" class="input input-sm mono" placeholder="alerts@example.com"></div>
-                <div><label class="field-label" for="rmm-ch-smtp-to">To Email(s)</label><input id="rmm-ch-smtp-to" class="input input-sm mono" placeholder="admin@example.com, noc@example.com"></div>
+                <div><label class="field-label" for="rmm-ch-smtp-from">From Email</label><input id="rmm-ch-smtp-from" class="input input-sm mono" placeholder="alerts@example.com" autocomplete="off"></div>
+                <div><label class="field-label" for="rmm-ch-smtp-to">To Email(s)</label><input id="rmm-ch-smtp-to" class="input input-sm mono" placeholder="admin@example.com, noc@example.com" autocomplete="off"></div>
               </div>
             </div>
             <div style="display:flex;gap:6px;margin-bottom:10px;">
@@ -3376,7 +3271,7 @@ html, body {
           <div class="card">
             <div class="overline" style="margin-bottom:10px;">Software Deployment (winget / choco / apt)</div>
             <div class="rmm-form-row" style="margin-bottom:8px;">
-              <div><label class="field-label" for="rmm-pkg-id">Package ID</label><input id="rmm-pkg-id" class="input input-sm mono" placeholder="7zip.7zip or Git.Git or htop"></div>
+              <div><label class="field-label" for="rmm-pkg-id">Package ID</label><input id="rmm-pkg-id" class="input input-sm mono" placeholder="7zip.7zip or Git.Git or htop" autocomplete="off" spellcheck="false"></div>
               <div>
                 <label class="field-label" for="rmm-pkg-mgr">Manager</label>
                 <select id="rmm-pkg-mgr" class="select select-sm">
@@ -3397,7 +3292,7 @@ html, body {
           <div class="card">
             <div class="overline" style="margin-bottom:10px;">OS Service Control &amp; Controlled Reboot</div>
             <div class="rmm-form-row" style="margin-bottom:8px;">
-              <div><label class="field-label" for="rmm-svc-name">Service Name</label><input id="rmm-svc-name" class="input input-sm mono" placeholder="Spooler / wuauserv / sshd"></div>
+              <div><label class="field-label" for="rmm-svc-name">Service Name</label><input id="rmm-svc-name" class="input input-sm mono" placeholder="Spooler / wuauserv / sshd" autocomplete="off" spellcheck="false"></div>
               <div>
                 <label class="field-label" for="rmm-svc-op">Operation</label>
                 <select id="rmm-svc-op" class="select select-sm">
@@ -3448,7 +3343,7 @@ html, body {
         </div>
       </section>
 
-      <!-- 11b. RMM: CLOUD BACKUP (S3 / R2 / B2 / WASABI / SFTP / NAS + SNAPSHOTS) -->
+      <!-- 11b. RMM: CLOUD BACKUP -->
       <section id="view-rmm-backups" class="view">
         <div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px;">
           <div class="kpi-tile"><div class="kpi-label">Cloud Targets</div><div class="kpi-val" id="bkp-kpi-targets">0</div><div class="kpi-sub">DPAPI-encrypted credentials</div></div>
@@ -3475,12 +3370,12 @@ html, body {
               </div>
             </div>
             <div class="rmm-form-row" style="margin-bottom:8px;">
-              <div><label class="field-label" for="bkp-t-endpoint">Endpoint URL / Path</label><input id="bkp-t-endpoint" class="input input-sm mono" placeholder="https://s3.us-west-004.backblazeb2.com"></div>
-              <div><label class="field-label" for="bkp-t-bucket">Bucket / Share</label><input id="bkp-t-bucket" class="input input-sm mono" placeholder="mast-backups"></div>
+              <div><label class="field-label" for="bkp-t-endpoint">Endpoint URL / Path</label><input id="bkp-t-endpoint" class="input input-sm mono" placeholder="https://s3.us-west-004.backblazeb2.com" autocomplete="off" spellcheck="false"></div>
+              <div><label class="field-label" for="bkp-t-bucket">Bucket / Share</label><input id="bkp-t-bucket" class="input input-sm mono" placeholder="mast-backups" autocomplete="off" spellcheck="false"></div>
             </div>
             <div class="rmm-form-row" style="margin-bottom:8px;">
-              <div><label class="field-label" for="bkp-t-ak">Access Key</label><input id="bkp-t-ak" class="input input-sm mono" placeholder="AKIA..."></div>
-              <div><label class="field-label" for="bkp-t-sk">Secret Key (Encrypted at rest)</label><input id="bkp-t-sk" type="password" class="input input-sm mono" placeholder="••••••••"></div>
+              <div><label class="field-label" for="bkp-t-ak">Access Key</label><input id="bkp-t-ak" class="input input-sm mono" placeholder="AKIA..." autocomplete="off" spellcheck="false"></div>
+              <div><label class="field-label" for="bkp-t-sk">Secret Key (Encrypted at rest)</label><input id="bkp-t-sk" type="password" class="input input-sm mono" placeholder="••••••••" autocomplete="off"></div>
               <div><label class="field-label" for="bkp-t-ret">Retention (days)</label><input id="bkp-t-ret" type="number" class="input input-sm mono" value="30"></div>
             </div>
             <button id="bkp-t-save-btn" class="btn btn-primary btn-sm">Save Target</button>
@@ -3507,7 +3402,7 @@ html, body {
             </div>
             <div style="margin-bottom:8px;">
               <label class="field-label" for="bkp-j-paths">Source Paths (one per line)</label>
-              <textarea id="bkp-j-paths" class="textarea mono" rows="2" placeholder="C:\Users\Admin\Documents&#10;/etc/nginx"></textarea>
+              <textarea id="bkp-j-paths" class="textarea mono" rows="2" placeholder="C:\Users\Admin\Documents&#10;/etc/nginx" spellcheck="false"></textarea>
             </div>
             <button id="bkp-j-save-btn" class="btn btn-primary btn-sm">Create Backup Job</button>
           </div>
@@ -3548,7 +3443,7 @@ html, body {
         </div>
       </section>
 
-      <!-- 11c. RMM: FIRST-CLASS TICKETS (MASTER-DETAIL + COMMENTS + PSA) -->
+      <!-- 11c. RMM: FIRST-CLASS TICKETS -->
       <section id="view-rmm-tickets" class="view">
         <div class="kpi-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px;">
           <div class="kpi-tile"><div class="kpi-label">Open Tickets</div><div class="kpi-val" id="tk-kpi-open">0</div><div class="kpi-sub">Needs triage</div></div>
@@ -3665,7 +3560,6 @@ html, body {
           <button class="btn btn-sm" data-auto-tab="network">Network Discovery &amp; SNMP v2c</button>
         </div>
 
-        <!-- Scripts & Scheduler -->
         <div id="rmm-auto-panel-scripts" class="rmm-panel active">
           <div class="rmm-grid-2">
             <div class="card">
@@ -3681,7 +3575,7 @@ html, body {
                   <select id="rmm-sc-risk" class="select select-sm"><option value="read_only">Read-Only</option><option value="mutating" selected>Mutating</option><option value="destructive">Destructive</option></select>
                 </div>
               </div>
-              <textarea id="rmm-sc-content" class="textarea mono" style="min-height:76px;font-size:12px;margin-bottom:8px;" placeholder="Clear-DnsClientCache; Get-DnsClientCache | Select-Object -First 5"></textarea>
+              <textarea id="rmm-sc-content" class="textarea mono" style="min-height:76px;font-size:12px;margin-bottom:8px;" placeholder="Clear-DnsClientCache; Get-DnsClientCache | Select-Object -First 5" spellcheck="false"></textarea>
               <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
                 <label class="field-label" for="rmm-sc-run-node" style="margin:0;">Run Target:</label>
                 <select id="rmm-sc-run-node" class="select select-sm" style="width:200px;"></select>
@@ -3732,7 +3626,6 @@ html, body {
           <pre id="rmm-script-out" class="rmm-pre hidden"></pre>
         </div>
 
-        <!-- Tickets & PSA -->
         <div id="rmm-auto-panel-tickets" class="rmm-panel">
           <div class="rmm-grid-2">
             <div class="card">
@@ -3761,11 +3654,11 @@ html, body {
                     <option value="autotask">Datto Autotask</option>
                   </select>
                 </div>
-                <div><label class="field-label" for="rmm-psa-url">Base URL</label><input id="rmm-psa-url" class="input input-sm mono" placeholder="https://org.atlassian.net"></div>
-                <div><label class="field-label" for="rmm-psa-proj">Project / Queue Key</label><input id="rmm-psa-proj" class="input input-sm mono" placeholder="OPS"></div>
+                <div><label class="field-label" for="rmm-psa-url">Base URL</label><input id="rmm-psa-url" class="input input-sm mono" placeholder="https://org.atlassian.net" autocomplete="off" spellcheck="false"></div>
+                <div><label class="field-label" for="rmm-psa-proj">Project / Queue Key</label><input id="rmm-psa-proj" class="input input-sm mono" placeholder="OPS" autocomplete="off" spellcheck="false"></div>
               </div>
               <div class="rmm-form-row" style="margin-bottom:10px;">
-                <div><label class="field-label" for="rmm-psa-token">API Token</label><input id="rmm-psa-token" type="password" class="input input-sm mono" placeholder="Bearer / Basic API token"></div>
+                <div><label class="field-label" for="rmm-psa-token">API Token</label><input id="rmm-psa-token" type="password" class="input input-sm mono" placeholder="Bearer / Basic API token" autocomplete="off"></div>
                 <button id="rmm-psa-save" class="btn btn-primary btn-sm">Save Connector</button>
               </div>
               <div class="table-scroll" style="max-height:130px;border:1px solid var(--border);border-radius:var(--r-sm);">
@@ -3788,7 +3681,6 @@ html, body {
           </div>
         </div>
 
-        <!-- Network Discovery & SNMP -->
         <div id="rmm-auto-panel-network" class="rmm-panel">
           <div class="rmm-grid-2">
             <div class="card">
@@ -3801,9 +3693,9 @@ html, body {
             <div class="card">
               <div class="overline" style="margin-bottom:10px;">Native SNMP v2c OID Query (UDP 161)</div>
               <div class="rmm-form-row">
-                <div><label class="field-label" for="rmm-snmp-host">Device IP</label><input id="rmm-snmp-host" class="input input-sm mono" placeholder="192.168.1.1"></div>
-                <div><label class="field-label" for="rmm-snmp-comm">Community</label><input id="rmm-snmp-comm" class="input input-sm mono" value="public"></div>
-                <div><label class="field-label" for="rmm-snmp-oid">OID</label><input id="rmm-snmp-oid" class="input input-sm mono" value="1.3.6.1.2.1.1.1.0"></div>
+                <div><label class="field-label" for="rmm-snmp-host">Device IP</label><input id="rmm-snmp-host" class="input input-sm mono" placeholder="192.168.1.1" autocomplete="off" spellcheck="false"></div>
+                <div><label class="field-label" for="rmm-snmp-comm">Community</label><input id="rmm-snmp-comm" class="input input-sm mono" value="public" autocomplete="off" spellcheck="false"></div>
+                <div><label class="field-label" for="rmm-snmp-oid">OID</label><input id="rmm-snmp-oid" class="input input-sm mono" value="1.3.6.1.2.1.1.1.0" autocomplete="off" spellcheck="false"></div>
                 <button id="rmm-snmp-run" class="btn btn-primary btn-sm">SNMP GET</button>
               </div>
             </div>
@@ -3830,7 +3722,6 @@ html, body {
           <button class="btn btn-sm" data-comp-tab="ecosystem">Signed Releases, Plugins &amp; Tools</button>
         </div>
 
-        <!-- Compliance & Client Reports -->
         <div id="rmm-comp-panel-posture" class="rmm-panel active">
           <div class="rmm-grid-2">
             <div class="card">
@@ -3855,13 +3746,12 @@ html, body {
           </div>
         </div>
 
-        <!-- RBAC & Public API Keys -->
         <div id="rmm-comp-panel-access" class="rmm-panel">
           <div class="rmm-grid-2">
             <div class="card">
               <div class="overline" style="margin-bottom:10px;">RBAC Operators (Admin / Technician / ReadOnly / Client Portal)</div>
               <div class="rmm-form-row" style="margin-bottom:10px;">
-                <div><label class="field-label" for="rmm-usr-name">Username</label><input id="rmm-usr-name" class="input input-sm" placeholder="tech_alice"></div>
+                <div><label class="field-label" for="rmm-usr-name">Username</label><input id="rmm-usr-name" class="input input-sm" placeholder="tech_alice" autocomplete="off"></div>
                 <div>
                   <label class="field-label" for="rmm-usr-role">Role</label>
                   <select id="rmm-usr-role" class="select select-sm">
@@ -3871,7 +3761,7 @@ html, body {
                     <option value="client_portal">Client Portal</option>
                   </select>
                 </div>
-                <div><label class="field-label" for="rmm-usr-pw">Password (min 12)</label><input id="rmm-usr-pw" type="password" class="input input-sm" placeholder="12+ chars (letters + digits)"></div>
+                <div><label class="field-label" for="rmm-usr-pw">Password (min 12)</label><input id="rmm-usr-pw" type="password" class="input input-sm" placeholder="12+ chars (letters + digits)" autocomplete="new-password"></div>
                 <button id="rmm-usr-create" class="btn btn-primary btn-sm">Create User</button>
               </div>
               <div class="table-scroll" style="max-height:260px;border:1px solid var(--border);border-radius:var(--r-sm);">
@@ -3885,7 +3775,7 @@ html, body {
             <div class="card">
               <div class="overline" style="margin-bottom:10px;">Scoped Public REST API Keys</div>
               <div class="rmm-form-row" style="margin-bottom:10px;">
-                <div><label class="field-label" for="rmm-key-name">Key Name</label><input id="rmm-key-name" class="input input-sm" placeholder="CI/CD Automation"></div>
+                <div><label class="field-label" for="rmm-key-name">Key Name</label><input id="rmm-key-name" class="input input-sm" placeholder="CI/CD Automation" autocomplete="off"></div>
                 <div>
                   <label class="field-label" for="rmm-key-role">Role Scope</label>
                   <select id="rmm-key-role" class="select select-sm">
@@ -3907,7 +3797,6 @@ html, body {
           </div>
         </div>
 
-        <!-- Tamper-Evident Audit Chain -->
         <div id="rmm-comp-panel-audit" class="rmm-panel">
           <div class="card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
             <div>
@@ -3926,19 +3815,18 @@ html, body {
           </div>
         </div>
 
-        <!-- Signed Agent Releases, Plugins & Tool Registry -->
         <div id="rmm-comp-panel-ecosystem" class="rmm-panel">
           <div class="rmm-grid-2">
             <div class="card">
               <div class="overline" style="margin-bottom:10px;">Signed Agent Releases (Ed25519 + SHA-256)</div>
               <div class="rmm-form-row" style="margin-bottom:8px;">
-                <div><label class="field-label" for="rmm-rel-ver">Version</label><input id="rmm-rel-ver" class="input input-sm mono" placeholder="7.0.1"></div>
-                <div><label class="field-label" for="rmm-rel-plat">Platform</label><input id="rmm-rel-plat" class="input input-sm mono" value="windows-x64"></div>
-                <div><label class="field-label" for="rmm-rel-sha">SHA-256</label><input id="rmm-rel-sha" class="input input-sm mono" placeholder="64-hex sha256"></div>
+                <div><label class="field-label" for="rmm-rel-ver">Version</label><input id="rmm-rel-ver" class="input input-sm mono" placeholder="7.0.1" autocomplete="off" spellcheck="false"></div>
+                <div><label class="field-label" for="rmm-rel-plat">Platform</label><input id="rmm-rel-plat" class="input input-sm mono" value="windows-x64" autocomplete="off" spellcheck="false"></div>
+                <div><label class="field-label" for="rmm-rel-sha">SHA-256</label><input id="rmm-rel-sha" class="input input-sm mono" placeholder="64-hex sha256" autocomplete="off" spellcheck="false"></div>
               </div>
               <div class="rmm-form-row" style="margin-bottom:10px;">
-                <div><label class="field-label" for="rmm-rel-url">Download URL</label><input id="rmm-rel-url" class="input input-sm mono" placeholder="https://.../mass_node.exe"></div>
-                <div><label class="field-label" for="rmm-rel-sig">Ed25519 Sig (Base64)</label><input id="rmm-rel-sig" class="input input-sm mono" placeholder="Base64 signature"></div>
+                <div><label class="field-label" for="rmm-rel-url">Download URL</label><input id="rmm-rel-url" class="input input-sm mono" placeholder="https://.../mass_node.exe" autocomplete="off" spellcheck="false"></div>
+                <div><label class="field-label" for="rmm-rel-sig">Ed25519 Sig (Base64)</label><input id="rmm-rel-sig" class="input input-sm mono" placeholder="Base64 signature" autocomplete="off" spellcheck="false"></div>
                 <button id="rmm-rel-save" class="btn btn-primary btn-sm">Register</button>
               </div>
               <div class="table-scroll" style="max-height:170px;border:1px solid var(--border);border-radius:var(--r-sm);">
@@ -3952,15 +3840,15 @@ html, body {
             <div class="card">
               <div class="overline" style="margin-bottom:10px;">Custom Tool Plugins</div>
               <div class="rmm-form-row" style="margin-bottom:8px;">
-                <div><label class="field-label" for="rmm-plg-name">Name</label><input id="rmm-plg-name" class="input input-sm" placeholder="Docker Health"></div>
-                <div><label class="field-label" for="rmm-plg-act">Action ID</label><input id="rmm-plg-act" class="input input-sm mono" placeholder="plugin.docker_ps"></div>
+                <div><label class="field-label" for="rmm-plg-name">Name</label><input id="rmm-plg-name" class="input input-sm" placeholder="Docker Health" autocomplete="off"></div>
+                <div><label class="field-label" for="rmm-plg-act">Action ID</label><input id="rmm-plg-act" class="input input-sm mono" placeholder="plugin.docker_ps" autocomplete="off" spellcheck="false"></div>
                 <div>
                   <label class="field-label" for="rmm-plg-risk">Risk</label>
                   <select id="rmm-plg-risk" class="select select-sm"><option value="read_only">Read-Only</option><option value="mutating">Mutating</option><option value="destructive">Destructive</option></select>
                 </div>
               </div>
               <div class="rmm-form-row" style="margin-bottom:10px;">
-                <div><label class="field-label" for="rmm-plg-cmd">Command Template</label><input id="rmm-plg-cmd" class="input input-sm mono" placeholder="docker ps --format table"></div>
+                <div><label class="field-label" for="rmm-plg-cmd">Command Template</label><input id="rmm-plg-cmd" class="input input-sm mono" placeholder="docker ps --format table" autocomplete="off" spellcheck="false"></div>
                 <button id="rmm-plg-save" class="btn btn-primary btn-sm">Register Plugin</button>
               </div>
               <div class="table-scroll" style="max-height:170px;border:1px solid var(--border);border-radius:var(--r-sm);">
@@ -4042,11 +3930,11 @@ html, body {
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
           <div>
             <label class="field-label">Source File Path</label>
-            <input id="xfer-src-path" class="input mono" placeholder="C:\path\to\file.bin">
+            <input id="xfer-src-path" class="input mono" placeholder="C:\path\to\file.bin" autocomplete="off" spellcheck="false">
           </div>
           <div>
             <label class="field-label">Destination File Path</label>
-            <input id="xfer-dst-path" class="input mono" placeholder="/home/user/file.bin">
+            <input id="xfer-dst-path" class="input mono" placeholder="/home/user/file.bin" autocomplete="off" spellcheck="false">
           </div>
         </div>
         <div style="display:flex;gap:8px;">
